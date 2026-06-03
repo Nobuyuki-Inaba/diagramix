@@ -5,6 +5,11 @@
   "version": "0.0.1",
   "publisher": "diagramix",
   "icon": "images/icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nobuyuki-Inaba/diagramix.git"
+  },
   "engines": {
     "vscode": "^1.80.0"
   },
