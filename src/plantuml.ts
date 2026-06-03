@@ -4,12 +4,12 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-export async function renderPlantUml(source: string): Promise<Buffer> {
+export async function renderPlantUml(source: string, format: 'png' | 'svg' = 'png'): Promise<Buffer> {
   const jarPath = await resolveJarPath();
   const javaPath = await resolveJava();
 
   return new Promise((resolve, reject) => {
-    const proc = cp.spawn(javaPath, ['-jar', jarPath, '-tpng', '-pipe'], {
+    const proc = cp.spawn(javaPath, ['-jar', jarPath, `-t${format}`, '-pipe'], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
@@ -25,12 +25,12 @@ export async function renderPlantUml(source: string): Promise<Buffer> {
         reject(new Error(stderr || `PlantUML exited with code ${code}`));
         return;
       }
-      const png = Buffer.concat(chunks);
-      if (png.length < 8 || png[0] !== 0x89 || png[1] !== 0x50) {
+      const output = Buffer.concat(chunks);
+      if (format === 'png' && (output.length < 8 || output[0] !== 0x89 || output[1] !== 0x50)) {
         reject(new Error('PlantUML did not produce valid PNG output.'));
         return;
       }
-      resolve(png);
+      resolve(output);
     });
 
     proc.on('error', (err) => reject(new Error(`Failed to start Java: ${err.message}`)));

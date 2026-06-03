@@ -1,8 +1,8 @@
 {
   "name": "diagramix",
   "displayName": "Diagramix",
-  "description": "Export selected Mermaid or PlantUML diagram text to PNG — fully local, no external requests. PlantUML requires Java (JRE 8+) and plantuml.jar.",
-  "version": "0.0.1",
+  "description": "Export selected Mermaid or PlantUML diagram text to PNG or SVG — fully local, no external requests. PlantUML requires Java (JRE 8+) and plantuml.jar.",
+  "version": "0.0.2",
   "publisher": "nobuyuki-inaba",
   "icon": "images/icon.png",
   "license": "MIT",
@@ -21,6 +21,7 @@
     "plantuml",
     "diagram",
     "png",
+    "svg",
     "export"
   ],
   "activationEvents": [],
@@ -30,12 +31,21 @@
       {
         "command": "diagramix.export",
         "title": "Mermaid/PlantUML: Export Selection to PNG"
+      },
+      {
+        "command": "diagramix.exportSvg",
+        "title": "Mermaid/PlantUML: Export Selection to SVG"
       }
     ],
     "menus": {
       "editor/context": [
         {
           "command": "diagramix.export",
+          "when": "editorHasSelection",
+          "group": "navigation"
+        },
+        {
+          "command": "diagramix.exportSvg",
           "when": "editorHasSelection",
           "group": "navigation"
         }

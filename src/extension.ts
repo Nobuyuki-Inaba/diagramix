@@ -3,47 +3,55 @@ import * as path from 'path';
 import { renderPlantUml } from './plantuml';
 
 export function activate(context: vscode.ExtensionContext) {
-  const command = vscode.commands.registerCommand('diagramix.export', async () => {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor) {
-      vscode.window.showErrorMessage('No active editor.');
-      return;
-    }
+  const registerExport = (commandId: string, format: 'png' | 'svg') =>
+    vscode.commands.registerCommand(commandId, async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showErrorMessage('No active editor.');
+        return;
+      }
 
-    const source = editor.document.getText(editor.selection).trim();
-    if (!source) {
-      vscode.window.showErrorMessage('No text selected. Select a Mermaid or PlantUML diagram first.');
-      return;
-    }
+      const source = editor.document.getText(editor.selection).trim();
+      if (!source) {
+        vscode.window.showErrorMessage('No text selected. Select a Mermaid or PlantUML diagram first.');
+        return;
+      }
 
-    if (isPlantUml(source)) {
-      await exportPlantUml(source);
-    } else {
-      await exportMermaid(source, context);
-    }
-  });
+      if (isPlantUml(source)) {
+        await exportPlantUml(source, format);
+      } else {
+        await exportMermaid(source, context, format);
+      }
+    });
 
-  context.subscriptions.push(command);
+  context.subscriptions.push(
+    registerExport('diagramix.export', 'png'),
+    registerExport('diagramix.exportSvg', 'svg'),
+  );
 }
 
 function isPlantUml(source: string): boolean {
   return source.trimStart().startsWith('@startuml');
 }
 
-async function exportPlantUml(source: string): Promise<void> {
+async function exportPlantUml(source: string, format: 'png' | 'svg'): Promise<void> {
   try {
-    const png = await vscode.window.withProgress(
+    const output = await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: 'Rendering PlantUML...' },
-      () => renderPlantUml(source)
+      () => renderPlantUml(source, format)
     );
-    await savePng(png);
+    if (format === 'svg') {
+      await saveSvg(output.toString('utf8'));
+    } else {
+      await savePng(output);
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     vscode.window.showErrorMessage(`PlantUML error: ${msg}`, { modal: true });
   }
 }
 
-async function exportMermaid(source: string, context: vscode.ExtensionContext): Promise<void> {
+async function exportMermaid(source: string, context: vscode.ExtensionContext, format: 'png' | 'svg'): Promise<void> {
   const panel = vscode.window.createWebviewPanel(
     'mermaidPng',
     'Mermaid Renderer',
@@ -62,15 +70,20 @@ async function exportMermaid(source: string, context: vscode.ExtensionContext): 
 
   panel.webview.onDidReceiveMessage(async (msg) => {
     if (msg.type === 'ready') {
-      panel.webview.postMessage({ type: 'render', source });
+      panel.webview.postMessage({ type: 'render', source, format });
       return;
     }
 
     if (msg.type === 'png') {
       panel.dispose();
-      const dataUrl: string = msg.data;
-      const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+      const base64 = (msg.data as string).replace(/^data:image\/png;base64,/, '');
       await savePng(Buffer.from(base64, 'base64'));
+      return;
+    }
+
+    if (msg.type === 'svg') {
+      panel.dispose();
+      await saveSvg(msg.data as string);
       return;
     }
 
@@ -92,6 +105,19 @@ async function savePng(bytes: Uint8Array): Promise<void> {
   if (!saveUri) return;
   await vscode.workspace.fs.writeFile(saveUri, bytes);
   vscode.window.showInformationMessage(`PNG saved: ${saveUri.fsPath}`);
+}
+
+async function saveSvg(text: string): Promise<void> {
+  const saveUri = await vscode.window.showSaveDialog({
+    filters: { SVG: ['svg'] },
+    defaultUri: vscode.Uri.file(path.join(
+      vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '',
+      'diagram.svg'
+    )),
+  });
+  if (!saveUri) return;
+  await vscode.workspace.fs.writeFile(saveUri, new TextEncoder().encode(text));
+  vscode.window.showInformationMessage(`SVG saved: ${saveUri.fsPath}`);
 }
 
 function getWebviewHtml(rendererUri: string): string {
