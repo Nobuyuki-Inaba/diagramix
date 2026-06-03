@@ -1,0 +1,11 @@
+@startuml
+participant User
+participant VSCode
+participant PlantUML
+
+User -> VSCode : Select @startuml...@enduml text
+User -> VSCode : Run "Export to PNG"
+VSCode -> PlantUML : java -jar plantuml.jar -tpng -pipe
+PlantUML --> VSCode : PNG bytes (stdout)
+VSCode -> User : Save dialog → write file
+@enduml

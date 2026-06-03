@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant VSCode
+    participant Webview
+
+    User->>VSCode: Select mermaid text
+    User->>VSCode: Run "Export to PNG"
+    VSCode->>Webview: postMessage render
+    Webview->>Webview: mermaid.render()
+    Webview->>Webview: SVG → Canvas → PNG
+    Webview->>VSCode: postMessage png data
+    VSCode->>User: Save dialog → write file

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="128" height="128" rx="20" fill="url(#bg)"/>
+
+  <!-- ── Left: flowchart ── -->
+  <!-- Top process box -->
+  <rect x="11" y="18" width="50" height="20" rx="4" fill="#3730a3" stroke="#818cf8" stroke-width="2"/>
+  <line x1="18" y1="27" x2="54" y2="27" stroke="#c7d2fe" stroke-width="1.5" opacity="0.7"/>
+  <line x1="18" y1="32" x2="46" y2="32" stroke="#c7d2fe" stroke-width="1" opacity="0.4"/>
+
+  <!-- Connector down -->
+  <line x1="36" y1="38" x2="36" y2="50" stroke="#818cf8" stroke-width="2"/>
+
+  <!-- Decision diamond -->
+  <polygon points="36,50 55,64 36,78 17,64" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/>
+  <text x="36" y="68" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#c4b5fd">?</text>
+
+  <!-- Connector down -->
+  <line x1="36" y1="78" x2="36" y2="90" stroke="#818cf8" stroke-width="2"/>
+
+  <!-- Bottom process box -->
+  <rect x="11" y="90" width="50" height="20" rx="4" fill="#3730a3" stroke="#818cf8" stroke-width="2"/>
+  <line x1="18" y1="99" x2="54" y2="99" stroke="#c7d2fe" stroke-width="1.5" opacity="0.7"/>
+  <line x1="18" y1="104" x2="42" y2="104" stroke="#c7d2fe" stroke-width="1" opacity="0.4"/>
+
+  <!-- ── Center conversion arrow ── -->
+  <line x1="64" y1="64" x2="75" y2="64" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="72,59.5 80,64 72,68.5" fill="#c4b5fd"/>
+
+  <!-- ── Right: photo/image frame ── -->
+  <!-- Outer frame -->
+  <rect x="82" y="26" width="38" height="40" rx="5" fill="#1e1b4b" stroke="#6d28d9" stroke-width="2.5"/>
+  <!-- Inner picture area -->
+  <rect x="86" y="30" width="30" height="32" rx="3" fill="#0c1445"/>
+  <!-- Sky strip -->
+  <rect x="86" y="30" width="30" height="18" rx="3" fill="#1d3461"/>
+  <!-- Sun -->
+  <circle cx="108" cy="38" r="4" fill="#fbbf24"/>
+  <!-- Back mountain -->
+  <polygon points="86,62 97,44 108,62" fill="#4338ca"/>
+  <!-- Front mountain -->
+  <polygon points="99,62 108,49 116,62" fill="#5b21b6"/>
+
+  <!-- PNG label badge -->
+  <rect x="82" y="74" width="38" height="16" rx="4" fill="#6d28d9"/>
+  <text x="101" y="86" text-anchor="middle"
+        font-family="'Courier New', monospace"
+        font-size="9" font-weight="bold" fill="#ede9fe" letter-spacing="1">PNG</text>
+</svg>

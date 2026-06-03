@@ -1,0 +1,8 @@
+src/**
+scripts/**
+node_modules/**
+tsconfig.json
+build.mjs
+CLAUDE.md
+.gitignore
+**/*.map

@@ -1,0 +1,14 @@
+classDiagram
+    class Animal {
+        +String name
+        +int age
+        +speak() void
+    }
+    class Dog {
+        +fetch() void
+    }
+    class Cat {
+        +purr() void
+    }
+    Animal <|-- Dog
+    Animal <|-- Cat

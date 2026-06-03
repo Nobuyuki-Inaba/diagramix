@@ -1,0 +1,6 @@
+graph TD
+    A[Start] --> B{Is it working?}
+    B -- Yes --> C[Export to PNG]
+    B -- No --> D[Check the error]
+    D --> B
+    C --> E[Done]
