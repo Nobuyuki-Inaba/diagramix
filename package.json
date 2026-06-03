@@ -3,7 +3,7 @@
   "displayName": "Diagramix",
   "description": "Export selected Mermaid or PlantUML diagram text to PNG — fully local, no external requests. PlantUML requires Java (JRE 8+) and plantuml.jar.",
   "version": "0.0.1",
-  "publisher": "diagramix",
+  "publisher": "nobuyuki-inaba",
   "icon": "images/icon.png",
   "license": "MIT",
   "repository": {
