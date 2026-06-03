@@ -37,6 +37,7 @@ window.addEventListener('message', async (event) => {
   if (msg.type !== 'render') return;
 
   const source: string = msg.source;
+  const format: 'png' | 'svg' = msg.format ?? 'png';
 
   try {
     mermaid.initialize({
@@ -47,6 +48,11 @@ window.addEventListener('message', async (event) => {
 
     const { svg } = await mermaid.render('mermaid-export', source);
     const { svg: normalizedSvg, width, height } = normalizeSvg(svg);
+
+    if (format === 'svg') {
+      vscode.postMessage({ type: 'svg', data: normalizedSvg });
+      return;
+    }
 
     const img = new Image();
     const svgBlob = new Blob([normalizedSvg], { type: 'image/svg+xml;charset=utf-8' });

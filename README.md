@@ -1,6 +1,6 @@
 # Diagramix
 
-Export selected **Mermaid** or **PlantUML** diagram text to a PNG file — fully local, no external requests.
+Export selected **Mermaid** or **PlantUML** diagram text to **PNG** or **SVG** — fully local, no external requests.
 
 ![Diagramix icon](images/icon.png)
 
@@ -8,9 +8,10 @@ Export selected **Mermaid** or **PlantUML** diagram text to a PNG file — fully
 
 ## Features
 
-- Select any Mermaid diagram source in the editor → right-click → **Mermaid/PlantUML: Export Selection to PNG**
+- Select any Mermaid diagram source in the editor → right-click → **Export Selection to PNG** or **Export Selection to SVG**
 - Select any PlantUML source (`@startuml … @enduml`) the same way
-- Renders at 2× resolution for crisp output on retina/HiDPI screens
+- PNG renders at 2× resolution for crisp output on retina/HiDPI screens
+- SVG output is lossless and scalable — ideal for documentation and presentations
 - Everything runs locally — no internet connection required
 
 ---
@@ -41,9 +42,9 @@ Download `plantuml.jar` from [plantuml.com/download](https://plantuml.com/downlo
    ```
 
 2. **Select all the diagram text** with your cursor.
-3. **Right-click** the selection → choose **Mermaid/PlantUML: Export Selection to PNG**.
+3. **Right-click** the selection → choose **Mermaid/PlantUML: Export Selection to PNG** or **Export Selection to SVG**.
 4. A save dialog appears — choose a file name and location.
-5. The PNG is written to disk.
+5. The file is written to disk.
 
 ### PlantUML
 
@@ -57,7 +58,7 @@ Download `plantuml.jar` from [plantuml.com/download](https://plantuml.com/downlo
    ```
 
 2. **Select the text** from `@startuml` to `@enduml` (inclusive).
-3. **Right-click** → **Mermaid/PlantUML: Export Selection to PNG**.
+3. **Right-click** → **Export Selection to PNG** or **Export Selection to SVG**.
 4. Choose a save location in the dialog.
 
 ---
