@@ -44,6 +44,7 @@ window.addEventListener('message', async (event) => {
       startOnLoad: false,
       htmlLabels: false,
       securityLevel: 'loose',
+      theme: (msg.theme ?? 'default') as 'default' | 'base' | 'dark' | 'forest' | 'neutral' | 'neo' | 'neo-dark',
     });
 
     const { svg } = await mermaid.render('mermaid-export', source);

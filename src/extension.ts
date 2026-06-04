@@ -2,6 +2,9 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { renderPlantUml } from './plantuml';
 
+const MERMAID_THEMES = ['default', 'base', 'dark', 'forest', 'neutral', 'neo', 'neo-dark'] as const;
+type MermaidTheme = typeof MERMAID_THEMES[number];
+
 export function activate(context: vscode.ExtensionContext) {
   const registerExport = (commandId: string, format: 'png' | 'svg') =>
     vscode.commands.registerCommand(commandId, async () => {
@@ -24,9 +27,24 @@ export function activate(context: vscode.ExtensionContext) {
       }
     });
 
+  const chooseTheme = vscode.commands.registerCommand('diagramix.chooseMermaidTheme', async () => {
+    const items = MERMAID_THEMES.map(t => ({
+      label: t,
+      iconPath: vscode.Uri.file(path.join(context.extensionPath, 'media', 'swatches', `${t}.svg`)),
+    }));
+    const pick = await vscode.window.showQuickPick(items, { title: 'Mermaid Color Theme' });
+    if (pick) {
+      await vscode.workspace.getConfiguration('diagramix').update(
+        'mermaidTheme', pick.label, vscode.ConfigurationTarget.Global
+      );
+      vscode.window.showInformationMessage(`Mermaid theme set to "${pick.label}".`);
+    }
+  });
+
   context.subscriptions.push(
     registerExport('diagramix.export', 'png'),
     registerExport('diagramix.exportSvg', 'svg'),
+    chooseTheme,
   );
 }
 
@@ -68,9 +86,12 @@ async function exportMermaid(source: string, context: vscode.ExtensionContext, f
 
   panel.webview.html = getWebviewHtml(rendererUri.toString());
 
+  const theme: MermaidTheme =
+    vscode.workspace.getConfiguration('diagramix').get<MermaidTheme>('mermaidTheme') ?? 'default';
+
   panel.webview.onDidReceiveMessage(async (msg) => {
     if (msg.type === 'ready') {
-      panel.webview.postMessage({ type: 'render', source, format });
+      panel.webview.postMessage({ type: 'render', source, format, theme });
       return;
     }
 
