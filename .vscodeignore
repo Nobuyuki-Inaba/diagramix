@@ -10,3 +10,5 @@ CLAUDE.md
 .gitignore
 images/*.svg
 **/*.map
+dist/*.png
+dist/*.svg
