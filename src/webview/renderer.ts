@@ -2,10 +2,29 @@ import mermaid from 'mermaid';
 
 const vscode = acquireVsCodeApi();
 
-function setStatus(text: string) {
-  const el = document.getElementById('status');
-  if (el) el.textContent = text;
-}
+let previewSource = '';
+let previewSvg = '';
+let previewWidth = 0;
+let previewHeight = 0;
+let renderCount = 0;
+
+document.getElementById('btn-settings')?.addEventListener('click', () => {
+  vscode.postMessage({ type: 'openSettings' });
+});
+
+document.getElementById('btn-save-svg')?.addEventListener('click', () => {
+  if (previewSvg) vscode.postMessage({ type: 'saveSvg', data: previewSvg });
+});
+
+document.getElementById('btn-save-png')?.addEventListener('click', () => {
+  if (previewSvg) svgToPng(previewSvg, previewWidth, previewHeight, (dataUrl) => {
+    vscode.postMessage({ type: 'savePng', data: dataUrl });
+  });
+});
+
+document.getElementById('theme-select')?.addEventListener('change', (e) => {
+  if (previewSource) renderPreview(previewSource, (e.target as HTMLSelectElement).value);
+});
 
 // Mermaid v11 often emits width="100%" which gives naturalWidth=0 in Chrome.
 // Parse the viewBox to get real pixel dimensions and set them explicitly.
@@ -32,12 +51,71 @@ function normalizeSvg(svgText: string): { svg: string; width: number; height: nu
   return { svg: new XMLSerializer().serializeToString(el), width, height };
 }
 
+function svgToPng(svgText: string, width: number, height: number, onDone: (dataUrl: string) => void) {
+  const img = new Image();
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { URL.revokeObjectURL(url); return; }
+    ctx.scale(scale, scale);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    URL.revokeObjectURL(url);
+    onDone(canvas.toDataURL('image/png'));
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+}
+
+async function renderPreview(source: string, theme: string) {
+  const renderId = `mermaid-export-${++renderCount}`;
+  try {
+    mermaid.initialize({
+      startOnLoad: false,
+      htmlLabels: false,
+      securityLevel: 'loose',
+      theme: theme as 'default' | 'base' | 'dark' | 'forest' | 'neutral' | 'neo' | 'neo-dark',
+    });
+    const { svg } = await mermaid.render(renderId, source);
+    const { svg: normalizedSvg, width, height } = normalizeSvg(svg);
+    previewSvg = normalizedSvg;
+    previewWidth = width;
+    previewHeight = height;
+    const status = document.getElementById('status');
+    if (status) status.textContent = '';
+    const target = document.getElementById('render-target');
+    if (target) {
+      target.innerHTML = normalizedSvg;
+      target.querySelector('svg')?.setAttribute('style', 'max-width:100%;height:auto;display:block;');
+    }
+    const toolbar = document.getElementById('toolbar');
+    if (toolbar) toolbar.style.display = 'flex';
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    vscode.postMessage({ type: 'error', message });
+  }
+}
+
 window.addEventListener('message', async (event) => {
   const msg = event.data;
   if (msg.type !== 'render') return;
 
   const source: string = msg.source;
-  const format: 'png' | 'svg' = msg.format ?? 'png';
+  const format: 'png' | 'svg' | 'preview' = msg.format ?? 'png';
+
+  if (format === 'preview') {
+    previewSource = source;
+    const sel = document.getElementById('theme-select') as HTMLSelectElement | null;
+    if (sel) sel.value = msg.theme ?? 'default';
+    await renderPreview(source, msg.theme ?? 'default');
+    return;
+  }
 
   try {
     mermaid.initialize({
@@ -55,39 +133,9 @@ window.addEventListener('message', async (event) => {
       return;
     }
 
-    const img = new Image();
-    const svgBlob = new Blob([normalizedSvg], { type: 'image/svg+xml;charset=utf-8' });
-    const svgUrl = URL.createObjectURL(svgBlob);
-
-    img.onload = () => {
-      const scale = 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = width * scale;
-      canvas.height = height * scale;
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        vscode.postMessage({ type: 'error', message: 'Canvas context unavailable.' });
-        return;
-      }
-
-      ctx.scale(scale, scale);
-      ctx.fillStyle = 'white';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
-
-      URL.revokeObjectURL(svgUrl);
-
-      const dataUrl = canvas.toDataURL('image/png');
+    svgToPng(normalizedSvg, width, height, (dataUrl) => {
       vscode.postMessage({ type: 'png', data: dataUrl });
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(svgUrl);
-      vscode.postMessage({ type: 'error', message: 'Failed to load rendered SVG as image.' });
-    };
-
-    img.src = svgUrl;
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     vscode.postMessage({ type: 'error', message });

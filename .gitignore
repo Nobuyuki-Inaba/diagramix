@@ -3,3 +3,5 @@ dist/
 *.vsix
 **/*.map
 .vscode/
+.claude/memory/
+.claude/plans/
