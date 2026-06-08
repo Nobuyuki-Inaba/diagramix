@@ -2,7 +2,7 @@
   "name": "diagramix",
   "displayName": "Diagramix",
   "description": "Export selected Mermaid or PlantUML diagram text to PNG or SVG — fully local, no external requests. PlantUML requires Java (JRE 8+) and plantuml.jar.",
-  "version": "0.0.2",
+  "version": "0.0.4",
   "publisher": "nobuyuki-inaba",
   "icon": "images/icon.png",
   "license": "MIT",
@@ -35,18 +35,31 @@
       {
         "command": "diagramix.exportSvg",
         "title": "Mermaid/PlantUML: Export Selection to SVG"
+      },
+      {
+        "command": "diagramix.preview",
+        "title": "Mermaid/PlantUML: Preview Diagram"
+      },
+      {
+        "command": "diagramix.chooseMermaidTheme",
+        "title": "Mermaid: Choose Color Theme"
       }
     ],
     "menus": {
       "editor/context": [
         {
-          "command": "diagramix.export",
+          "command": "diagramix.preview",
           "when": "editorHasSelection",
           "group": "navigation"
         },
         {
+          "command": "diagramix.export",
+          "when": "editorHasSelection && config.diagramix.showExportInContextMenu",
+          "group": "navigation"
+        },
+        {
           "command": "diagramix.exportSvg",
-          "when": "editorHasSelection",
+          "when": "editorHasSelection && config.diagramix.showExportInContextMenu",
           "group": "navigation"
         }
       ]
@@ -58,6 +71,26 @@
           "type": "string",
           "default": "",
           "description": "Absolute path to plantuml.jar. If empty, the extension checks the PLANTUML_JAR env variable and common install locations. Download from https://plantuml.com/download"
+        },
+        "diagramix.showExportInContextMenu": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show 'Export to PNG' and 'Export to SVG' in the editor right-click menu. Preview is always shown; exports are available via the Command Palette."
+        },
+        "diagramix.mermaidTheme": {
+          "type": "string",
+          "default": "default",
+          "enum": ["default", "base", "dark", "forest", "neutral", "neo", "neo-dark"],
+          "enumDescriptions": [
+            "Default light theme",
+            "Customizable base theme",
+            "Dark theme",
+            "Forest green theme",
+            "Neutral gray theme",
+            "Neo light theme",
+            "Neo dark theme"
+          ],
+          "description": "Color theme applied when exporting Mermaid diagrams."
         }
       }
     }
@@ -74,6 +107,7 @@
     "@types/vscode": "^1.80.0",
     "@vscode/vsce": "^3.9.1",
     "esbuild": "^0.21.0",
+    "playwright": "^1.60.0",
     "typescript": "^5.3.0"
   },
   "dependencies": {

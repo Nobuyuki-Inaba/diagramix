@@ -8,8 +8,10 @@ Export selected **Mermaid** or **PlantUML** diagram text to **PNG** or **SVG** �
 
 ## Features
 
-- Select any Mermaid diagram source in the editor → right-click → **Export Selection to PNG** or **Export Selection to SVG**
-- Select any PlantUML source (`@startuml … @enduml`) the same way
+- **Preview** any Mermaid or PlantUML diagram in a side panel — no file saved
+- Switch Mermaid **color themes** live inside the preview panel and see the result instantly
+- **Save as PNG or SVG** directly from the preview panel toolbar
+- Export commands also available via the Command Palette for direct file save without preview
 - PNG renders at 2× resolution for crisp output on retina/HiDPI screens
 - SVG output is lossless and scalable — ideal for documentation and presentations
 - Everything runs locally — no internet connection required
@@ -29,37 +31,38 @@ Download `plantuml.jar` from [plantuml.com/download](https://plantuml.com/downlo
 
 ## How to Use
 
-### Mermaid
+### Preview (recommended)
 
-1. Open any file and type (or paste) a Mermaid diagram:
+1. Select your diagram source text in the editor.
+2. Right-click → **Mermaid/PlantUML: Preview Diagram** (or run it from the Command Palette).
+3. A side panel opens showing the rendered diagram.
+4. For Mermaid: use the **Theme** dropdown in the toolbar to switch themes live.
+5. Click **Save as PNG** or **Save as SVG** in the toolbar to export the file.
 
-   ```
-   graph TD
-       A[Start] --> B{Is it working?}
-       B -- Yes --> C[Export to PNG]
-       B -- No  --> D[Check the error]
-       D --> B
-   ```
+### Export directly (no preview)
 
-2. **Select all the diagram text** with your cursor.
-3. **Right-click** the selection → choose **Mermaid/PlantUML: Export Selection to PNG** or **Export Selection to SVG**.
-4. A save dialog appears — choose a file name and location.
-5. The file is written to disk.
+Use the Command Palette (`Ctrl+Shift+P`) and run:
+- **Mermaid/PlantUML: Export Selection to PNG**
+- **Mermaid/PlantUML: Export Selection to SVG**
 
-### PlantUML
+A save dialog appears immediately — no preview panel is opened.
 
-1. Write or paste a PlantUML diagram (must start with `@startuml`):
+> These export commands can optionally be added to the right-click context menu via the `diagramix.showExportInContextMenu` setting.
 
-   ```
-   @startuml
-   Alice -> Bob : Hello
-   Bob --> Alice : Hi!
-   @enduml
-   ```
+---
 
-2. **Select the text** from `@startuml` to `@enduml` (inclusive).
-3. **Right-click** → **Export Selection to PNG** or **Export Selection to SVG**.
-4. Choose a save location in the dialog.
+## Preview Panel
+
+The preview panel toolbar contains:
+
+| Control | Description |
+|---|---|
+| **Save as PNG** | Saves the current diagram as a 2× PNG |
+| **Save as SVG** | Saves the current diagram as a vector SVG |
+| **Theme (Mermaid only)** | Switches the Mermaid color theme and re-renders live |
+| **Open settings ↗** | Opens extension settings |
+
+> **PlantUML note:** Color themes do not apply to PlantUML diagrams. Use `skinparam` directives inside your diagram source to control PlantUML styling.
 
 ---
 
@@ -102,6 +105,8 @@ All diagram types supported by [Mermaid](https://mermaid.js.org/) work, includin
 | Setting | Default | Description |
 |---|---|---|
 | `diagramix.plantumlJarPath` | `""` | Absolute path to `plantuml.jar`. Leave empty to auto-detect. |
+| `diagramix.mermaidTheme` | `"default"` | Default Mermaid color theme. Choices: `default`, `base`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`. |
+| `diagramix.showExportInContextMenu` | `false` | Show export PNG/SVG commands in the editor right-click menu. Preview is always shown. |
 
 ---
 

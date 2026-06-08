@@ -49,13 +49,25 @@ Mermaid diagrams cannot be rendered in the Node.js extension host (no DOM). Inst
 
 1. `extension.ts` spawns a hidden `WebviewPanel` and injects `dist/webview/renderer.js`.
 2. The webview posts `{ type: 'ready' }` when loaded.
-3. The extension replies with `{ type: 'render', source, format }` where `format` is `'png'` or `'svg'`.
-4. `renderer.ts` calls `mermaid.render()` → gets SVG → normalizes dimensions.
-   - **PNG**: draws to `<canvas>` at 2× scale → `canvas.toDataURL('image/png')` → posts `{ type: 'png', data: dataUrl }`.
-   - **SVG**: posts the normalized SVG string directly as `{ type: 'svg', data: svgText }`.
+3. The extension replies with `{ type: 'render', source, format, theme }` where `format` is `'png'`, `'svg'`, or `'preview'`.
+4. `renderer.ts` calls `mermaid.render()` → gets SVG → normalizes dimensions via `normalizeSvg()`.
+   - **PNG**: `svgToPng()` draws to `<canvas>` at 2× scale → posts `{ type: 'png', data: dataUrl }`.
+   - **SVG**: posts the normalized SVG string as `{ type: 'svg', data: svgText }`.
+   - **preview**: injects SVG into `#render-target`, shows the toolbar, stores SVG/dimensions in module-level vars. No message posted back — panel stays open.
 5. The extension saves the result via `savePng()` or `saveSvg()`.
 
 **Critical detail:** `mermaid.initialize({ htmlLabels: false })` is required. `htmlLabels: true` uses `<foreignObject>` in the SVG which taints the canvas and makes `toDataURL()` throw a security error.
+
+### Mermaid preview flow
+
+`previewMermaid()` in `extension.ts` creates a visible (non-hidden) `WebviewPanel` that stays open:
+
+1. Panel HTML includes an info bar, a save toolbar (hidden initially), and `renderer.js`.
+2. On `'ready'`: sends `{ type: 'render', source, format: 'preview', theme }`.
+3. Renderer renders SVG, stores it in module-level vars (`previewSvg`, `previewWidth`, `previewHeight`, `previewSource`), shows the toolbar.
+4. Theme `<select>` in the toolbar calls `renderPreview(previewSource, newTheme)` directly in the renderer — no extension round-trip.
+5. Save buttons in the toolbar post `{ type: 'savePng', data }` or `{ type: 'saveSvg', data }` back to the extension, which calls `savePng()` / `saveSvg()`.
+6. The "Open settings ↗" button posts `{ type: 'openSettings' }` → extension runs `workbench.action.openSettings('@ext:nobuyuki-inaba.diagramix')`.
 
 ### PlantUML export flow
 
@@ -65,4 +77,20 @@ PlantUML is handled entirely in the Node.js extension host (`src/plantuml.ts`):
 2. Resolves `java` — checks `JAVA_HOME`, then falls back to `java` on PATH.
 3. Spawns `java -jar plantuml.jar -tpng|-tsvg -pipe`, pipes diagram source to stdin, collects output bytes from stdout.
 
-Dispatch between the two renderers happens in `extension.ts`: source starting with `@startuml` → PlantUML, everything else → Mermaid. Both renderers accept a `format: 'png' | 'svg'` parameter threaded from the registered command.
+### PlantUML preview flow
+
+`previewPlantUml()` in `extension.ts`:
+
+1. Renders PNG via `renderPlantUml(source, 'png')`.
+2. Creates a `WebviewPanel` with the PNG embedded as a `data:` URL in an `<img>` tag.
+3. **Save as PNG**: uses the already-rendered bytes — no re-render needed.
+4. **Save as SVG**: calls `renderPlantUml(source, 'svg')` on demand.
+5. The info bar explains that color themes don't apply to PlantUML (use `skinparam` instead).
+
+### Dispatch
+
+`extension.ts`: source starting with `@startuml` → PlantUML path, everything else → Mermaid path. Applies to both export and preview commands.
+
+### Context menu
+
+Export commands (`diagramix.export`, `diagramix.exportSvg`) are hidden from the editor context menu by default. Controlled by `diagramix.showExportInContextMenu` (boolean, default `false`). The preview command (`diagramix.preview`) is always shown. All three commands are always available in the Command Palette.
