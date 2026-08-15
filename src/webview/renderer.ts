@@ -1,7 +1,9 @@
 import mermaid from 'mermaid';
+import { createViewport } from './viewport';
 
 const vscode = acquireVsCodeApi();
 
+const viewport = createViewport();
 let previewSource = '';
 let previewSvg = '';
 let previewWidth = 0;
@@ -88,12 +90,17 @@ async function renderPreview(source: string, theme: string) {
     previewWidth = width;
     previewHeight = height;
     const status = document.getElementById('status');
-    if (status) status.textContent = '';
-    const target = document.getElementById('render-target');
-    if (target) {
-      target.innerHTML = normalizedSvg;
-      target.querySelector('svg')?.setAttribute('style', 'max-width:100%;height:auto;display:block;');
+    if (status) status.style.display = 'none';
+
+    const parsed = new DOMParser().parseFromString(normalizedSvg, 'image/svg+xml').documentElement;
+    const node = document.importNode(parsed, true);
+    if (viewport) {
+      viewport.setContent(node, width, height);
+    } else {
+      const target = document.getElementById('render-target');
+      if (target) target.replaceChildren(node);
     }
+
     const toolbar = document.getElementById('toolbar');
     if (toolbar) toolbar.style.display = 'flex';
   } catch (err: unknown) {

@@ -2,6 +2,8 @@
 
 Export selected **Mermaid** or **PlantUML** diagram text to **PNG** or **SVG** — fully local, no external requests.
 
+**English** | [日本語](https://github.com/Nobuyuki-Inaba/diagramix/blob/main/README.ja.md)
+
 ![Diagramix icon](images/icon.png)
 
 ---
@@ -9,6 +11,8 @@ Export selected **Mermaid** or **PlantUML** diagram text to **PNG** or **SVG** �
 ## Features
 
 - **Preview** any Mermaid or PlantUML diagram in a side panel — no file saved
+- Preview straight from the **clipboard** — no need to paste the diagram into a file first
+- **Zoom and pan** large diagrams, with a **minimap** for orientation
 - Switch Mermaid **color themes** live inside the preview panel and see the result instantly
 - **Save as PNG or SVG** directly from the preview panel toolbar
 - Export commands also available via the Command Palette for direct file save without preview
@@ -39,6 +43,12 @@ Download `plantuml.jar` from [plantuml.com/download](https://plantuml.com/downlo
 4. For Mermaid: use the **Theme** dropdown in the toolbar to switch themes live.
 5. Click **Save as PNG** or **Save as SVG** in the toolbar to export the file.
 
+### Preview from the clipboard
+
+Copy a diagram from anywhere — a chat log, a code review, a web page — then run
+**Mermaid/PlantUML: Preview Diagram from Clipboard** from the Command Palette (`Ctrl+Shift+P`).
+No editor selection is needed, and a surrounding Markdown code fence (```` ```mermaid ````) is stripped automatically.
+
 ### Export directly (no preview)
 
 Use the Command Palette (`Ctrl+Shift+P`) and run:
@@ -59,8 +69,24 @@ The preview panel toolbar contains:
 |---|---|
 | **Save as PNG** | Saves the current diagram as a 2× PNG |
 | **Save as SVG** | Saves the current diagram as a vector SVG |
+| **− / +** | Zoom out / in |
+| **Fit** | Scales the diagram to fit the panel |
+| **1:1** | Resets to actual size (100%) |
+| **Minimap** | Shows or hides the minimap |
 | **Theme (Mermaid only)** | Switches the Mermaid color theme and re-renders live |
 | **Open settings ↗** | Opens extension settings |
+
+### Navigating the diagram
+
+| Action | Gesture |
+|---|---|
+| Pan | Drag the diagram, or scroll the wheel (hold `Shift` for horizontal) |
+| Zoom | `Ctrl` + wheel (zooms toward the pointer), or the toolbar buttons |
+| Zoom in | Double-click |
+| Keyboard | `+` / `-` to zoom, `0` to fit, `1` for actual size |
+| Jump | Click or drag inside the minimap |
+
+The minimap appears in the bottom-right corner whenever the diagram is larger than the panel, and hides itself once the whole diagram is visible.
 
 > **PlantUML note:** Color themes do not apply to PlantUML diagrams. Use `skinparam` directives inside your diagram source to control PlantUML styling.
 
