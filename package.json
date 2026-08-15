@@ -2,7 +2,7 @@
   "name": "diagramix",
   "displayName": "Diagramix",
   "description": "Export selected Mermaid or PlantUML diagram text to PNG or SVG — fully local, no external requests. PlantUML requires Java (JRE 8+) and plantuml.jar.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "nobuyuki-inaba",
   "icon": "images/icon.png",
   "license": "MIT",
@@ -39,6 +39,10 @@
       {
         "command": "diagramix.preview",
         "title": "Mermaid/PlantUML: Preview Diagram"
+      },
+      {
+        "command": "diagramix.previewFromClipboard",
+        "title": "Mermaid/PlantUML: Preview Diagram from Clipboard"
       },
       {
         "command": "diagramix.chooseMermaidTheme",

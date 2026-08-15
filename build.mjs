@@ -30,16 +30,21 @@ const webviewConfig = {
   outfile: 'dist/webview/renderer.js',
 };
 
+// PlantUML preview panel — toolbar + zoom/pan/minimap only, no mermaid
+const plantumlViewerConfig = {
+  ...common,
+  entryPoints: ['src/webview/plantuml-viewer.ts'],
+  platform: 'browser',
+  format: 'iife',
+  outfile: 'dist/webview/plantuml-viewer.js',
+};
+
+const configs = [extensionConfig, webviewConfig, plantumlViewerConfig];
+
 if (watch) {
-  const [extCtx, webCtx] = await Promise.all([
-    esbuild.context(extensionConfig),
-    esbuild.context(webviewConfig),
-  ]);
-  await Promise.all([extCtx.watch(), webCtx.watch()]);
+  const contexts = await Promise.all(configs.map(c => esbuild.context(c)));
+  await Promise.all(contexts.map(c => c.watch()));
   console.log('Watching for changes...');
 } else {
-  await Promise.all([
-    esbuild.build(extensionConfig),
-    esbuild.build(webviewConfig),
-  ]);
+  await Promise.all(configs.map(c => esbuild.build(c)));
 }

@@ -1,9 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { renderPlantUml } from './plantuml';
-
-const MERMAID_THEMES = ['default', 'base', 'dark', 'forest', 'neutral', 'neo', 'neo-dark'] as const;
-type MermaidTheme = typeof MERMAID_THEMES[number];
+import { MERMAID_THEMES, MermaidTheme, getPreviewHtml, getRendererHtml } from './preview-html';
 
 export function activate(context: vscode.ExtensionContext) {
   const registerExport = (commandId: string, format: 'png' | 'svg') =>
@@ -41,11 +39,18 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      if (isPlantUml(source)) {
-        await previewPlantUml(source);
-      } else {
-        previewMermaid(source, context);
+      await preview(source, context);
+    });
+
+  const registerPreviewFromClipboard = () =>
+    vscode.commands.registerCommand('diagramix.previewFromClipboard', async () => {
+      const raw = (await vscode.env.clipboard.readText()).trim();
+      if (!raw) {
+        vscode.window.showErrorMessage('Clipboard is empty. Copy a Mermaid or PlantUML diagram first.');
+        return;
       }
+
+      await preview(stripCodeFence(raw), context);
     });
 
   const chooseTheme = vscode.commands.registerCommand('diagramix.chooseMermaidTheme', async () => {
@@ -66,12 +71,27 @@ export function activate(context: vscode.ExtensionContext) {
     registerExport('diagramix.export', 'png'),
     registerExport('diagramix.exportSvg', 'svg'),
     registerPreview(),
+    registerPreviewFromClipboard(),
     chooseTheme,
   );
 }
 
+async function preview(source: string, context: vscode.ExtensionContext): Promise<void> {
+  if (isPlantUml(source)) {
+    await previewPlantUml(source, context);
+  } else {
+    previewMermaid(source, context);
+  }
+}
+
 function isPlantUml(source: string): boolean {
   return source.trimStart().startsWith('@startuml');
+}
+
+/** Clipboard text copied from Markdown or a chat log is usually wrapped in a code fence. */
+function stripCodeFence(text: string): string {
+  const fenced = /^```[^\n]*\n([\s\S]*?)\n?```$/.exec(text.trim());
+  return fenced ? fenced[1].trim() : text;
 }
 
 async function exportPlantUml(source: string, format: 'png' | 'svg'): Promise<void> {
@@ -106,7 +126,7 @@ async function exportMermaid(source: string, context: vscode.ExtensionContext, f
     vscode.Uri.file(path.join(context.extensionPath, 'dist', 'webview', 'renderer.js'))
   );
 
-  panel.webview.html = getWebviewHtml(rendererUri.toString());
+  panel.webview.html = getRendererHtml(rendererUri.toString());
 
   const theme: MermaidTheme =
     vscode.workspace.getConfiguration('diagramix').get<MermaidTheme>('mermaidTheme') ?? 'default';
@@ -151,7 +171,7 @@ function previewMermaid(source: string, context: vscode.ExtensionContext): void 
   const rendererUri = panel.webview.asWebviewUri(
     vscode.Uri.file(path.join(context.extensionPath, 'dist', 'webview', 'renderer.js'))
   );
-  panel.webview.html = getWebviewHtml(rendererUri.toString(), true);
+  panel.webview.html = getPreviewHtml({ scriptUri: rendererUri.toString(), kind: 'mermaid' });
 
   const theme: MermaidTheme =
     vscode.workspace.getConfiguration('diagramix').get<MermaidTheme>('mermaidTheme') ?? 'default';
@@ -173,53 +193,30 @@ function previewMermaid(source: string, context: vscode.ExtensionContext): void 
   });
 }
 
-async function previewPlantUml(source: string): Promise<void> {
+async function previewPlantUml(source: string, context: vscode.ExtensionContext): Promise<void> {
   try {
     const bytes = await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: 'Rendering PlantUML...' },
       () => renderPlantUml(source, 'png')
     );
     const base64 = bytes.toString('base64');
-    const nonce = getNonce();
     const panel = vscode.window.createWebviewPanel(
       'plantumlPreview',
       'Diagram Preview',
       vscode.ViewColumn.Beside,
-      { enableScripts: true }
+      {
+        enableScripts: true,
+        localResourceRoots: [vscode.Uri.file(path.join(context.extensionPath, 'dist', 'webview'))],
+      }
     );
-    panel.webview.html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
-  <style>
-    body { margin: 0; background: white; font-family: sans-serif; }
-    .info-bar { padding: 6px 12px; background: #f0f4ff; border-bottom: 1px solid #c8d8f8; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #555; }
-    .toolbar { padding: 8px 12px; background: #f3f3f3; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; }
-    button { padding: 3px 10px; font-size: 12px; cursor: pointer; border: 1px solid #bbb; border-radius: 3px; background: white; }
-    button:hover { background: #e8e8e8; }
-    .content { padding: 16px; }
-    img { max-width: 100%; height: auto; display: block; }
-  </style>
-</head>
-<body>
-  <div class="info-bar">
-    <span>Export commands are hidden from the right-click menu by default. Color themes apply to Mermaid only — use <code>skinparam</code> inside your PlantUML diagram to control styling.</span>
-    <button id="btn-settings" style="white-space:nowrap">Open settings ↗</button>
-  </div>
-  <div class="toolbar">
-    <button id="btn-save-png">Save as PNG</button>
-    <button id="btn-save-svg">Save as SVG</button>
-  </div>
-  <div class="content"><img src="data:image/png;base64,${base64}"></div>
-  <script nonce="${nonce}">
-    const vscode = acquireVsCodeApi();
-    document.getElementById('btn-save-png').onclick = () => vscode.postMessage({ type: 'savePng' });
-    document.getElementById('btn-save-svg').onclick = () => vscode.postMessage({ type: 'saveSvg' });
-    document.getElementById('btn-settings').onclick = () => vscode.postMessage({ type: 'openSettings' });
-  </script>
-</body>
-</html>`;
+    const viewerUri = panel.webview.asWebviewUri(
+      vscode.Uri.file(path.join(context.extensionPath, 'dist', 'webview', 'plantuml-viewer.js'))
+    );
+    panel.webview.html = getPreviewHtml({
+      scriptUri: viewerUri.toString(),
+      kind: 'plantuml',
+      imageSrc: `data:image/png;base64,${base64}`,
+    });
     panel.webview.onDidReceiveMessage(async (msg) => {
       if (msg.type === 'savePng') {
         await savePng(bytes);
@@ -270,62 +267,5 @@ async function saveSvg(text: string): Promise<void> {
   vscode.window.showInformationMessage(`SVG saved: ${saveUri.fsPath}`);
 }
 
-function getWebviewHtml(rendererUri: string, showSaveButtons = false): string {
-  const nonce = getNonce();
-  const themeOptions = ['default', 'base', 'dark', 'forest', 'neutral', 'neo', 'neo-dark']
-    .map(t => `<option value="${t}">${t}</option>`).join('');
-  const header = showSaveButtons ? `
-  <div class="info-bar">
-    <span>Export commands are hidden from the right-click menu by default.</span>
-    <button id="btn-settings">Open settings ↗</button>
-  </div>
-  <div id="toolbar" style="display:none">
-    <button id="btn-save-png">Save as PNG</button>
-    <button id="btn-save-svg">Save as SVG</button>
-    <span class="spacer"></span>
-    <label for="theme-select">Theme (Mermaid only):</label>
-    <select id="theme-select">${themeOptions}</select>
-  </div>` : '';
-  const bodyMargin = showSaveButtons ? '0' : '16px';
-  const statusPadding = showSaveButtons ? 'padding: 16px;' : '';
-  const renderPadding = showSaveButtons ? 'padding: 0 16px 16px;' : '';
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy"
-    content="default-src 'none';
-             script-src 'nonce-${nonce}';
-             style-src 'unsafe-inline';
-             img-src blob: data:;">
-  <style>
-    body { background: white; margin: ${bodyMargin}; font-family: sans-serif; color: #333; }
-    .info-bar { padding: 6px 12px; background: #f0f4ff; border-bottom: 1px solid #c8d8f8; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #555; }
-    #toolbar { padding: 8px 12px; background: #f3f3f3; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; }
-    #toolbar .spacer { flex: 1; }
-    #toolbar label { font-size: 12px; color: #555; }
-    #toolbar select { font-size: 12px; padding: 2px 4px; border: 1px solid #bbb; border-radius: 3px; }
-    #status { font-size: 14px; color: #666; ${statusPadding} }
-    #render-target { ${renderPadding} }
-    button { padding: 3px 10px; font-size: 12px; cursor: pointer; border: 1px solid #bbb; border-radius: 3px; background: white; }
-    button:hover { background: #e8e8e8; }
-  </style>
-</head>
-<body>${header}
-  <p id="status">Rendering diagram...</p>
-  <div id="render-target"></div>
-  <script nonce="${nonce}" src="${rendererUri}"></script>
-</body>
-</html>`;
-}
-
-function getNonce(): string {
-  let text = '';
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return text;
-}
 
 export function deactivate() {}
